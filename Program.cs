@@ -85,5 +85,13 @@ app.UseCors();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    status = "ok",
+    service = "RefundManager API",
+    frontend = "https://github.com/siderilla/refund-manager"
+}));
+
 app.MapControllers();
 app.Run();
