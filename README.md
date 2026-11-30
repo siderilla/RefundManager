@@ -51,7 +51,14 @@ SeedDemoData=true
 
 # Try the demo
 
-The 4 seed employees all share the same password: **`Demo2026!`**. Log in from the [frontend](https://github.com/siderilla/refund-manager) with any of their name/surname pairs (see `employee` table) + that password. The one with the `HR Manager` role can approve/reject refund requests; the others can't (`403` if they try).
+**Live at [refund-manager-bz28.netlify.app](https://refund-manager-bz28.netlify.app)** — the frontend above, already pointed at this API.
+
+The 4 seed employees all share the same password: **`Demo2026!`**. Log in from the [frontend](https://github.com/siderilla/refund-manager) with any of these name/surname pairs + that password:
+
+- **Mark White** — HR Manager (can approve/reject refund requests)
+- Laura Ross — Analyst
+- Sarah Collins — Assistant
+- Andrew Smith — Operations Manager
 
 On the public deployment, the `SeedDemoData` setting is turned on (`SeedDemoData=true` as an env var). When it's on, the API makes sure the 4 demo employees/categories exist and keep a usable `Demo2026!` password, and **regenerates the demo expenses/refunds on every startup** with dates relative to the current day — so the dashboard's calendar and charts always have something to show in the current month, however long it's been since the last restart. It's off by default (including in `Development`), so a local `dotnet run` never touches your own test data.
 
