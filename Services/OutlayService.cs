@@ -130,15 +130,22 @@ namespace RefundManager.Services
                        && o.Refund != null && o.Refund.Approved == true)
                 .ToListAsync();
 
-            return categories.Select(c => new CategoryBudgetSummaryDto
-            {
-                CategoryName = c.Name,
-                DailyBudget = c.DailyBudget * employeeCount,
-                MonthlyBudget = c.MonthlyBudget * employeeCount,
-                SpentToday = monthlyOutlays.Where(o => o.CategoryId == c.Id && o.Date == todayDate).Sum(o => o.Amount),
-                SpentMonth = monthlyOutlays.Where(o => o.CategoryId == c.Id).Sum(o => o.Amount)
-            })
-            .ToList();
+            // only categories actually spent in this month count toward the
+            // budget total — otherwise someone using 2 of 6 categories would
+            // always look like they've barely touched their budget.
+            var usedCategoryIds = monthlyOutlays.Select(o => o.CategoryId).ToHashSet();
+
+            return categories
+                .Where(c => usedCategoryIds.Contains(c.Id))
+                .Select(c => new CategoryBudgetSummaryDto
+                {
+                    CategoryName = c.Name,
+                    DailyBudget = c.DailyBudget * employeeCount,
+                    MonthlyBudget = c.MonthlyBudget * employeeCount,
+                    SpentToday = monthlyOutlays.Where(o => o.CategoryId == c.Id && o.Date == todayDate).Sum(o => o.Amount),
+                    SpentMonth = monthlyOutlays.Where(o => o.CategoryId == c.Id).Sum(o => o.Amount)
+                })
+                .ToList();
         }
 
         public async Task<List<OutlaySummaryOutputDto>> GetCalendarSummaryAsync(Guid? employeeId, int month, int year, string? department)
