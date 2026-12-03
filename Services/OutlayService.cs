@@ -107,7 +107,7 @@ namespace RefundManager.Services
         //    return employeeOutalysList;
         //}
 
-        public async Task<List<CategoryBudgetSummaryDto>> GetBudgetSummaryAsync(Guid employeeId, int? month = null, int? year = null)
+        public async Task<List<CategoryBudgetSummaryDto>> GetBudgetSummaryAsync(Guid? employeeId, int? month = null, int? year = null)
         {
             var targetMonth = month ?? DateTime.Today.Month;
             var targetYear = year ?? DateTime.Today.Year;
@@ -118,9 +118,14 @@ namespace RefundManager.Services
 
             var categories = await _context.Categories.ToListAsync();
 
+            // no employeeId means the HR-wide "all employees" view: aggregate
+            // everyone's approved spend, and scale the budgets by headcount so
+            // the percentage still means "how much of what's been granted".
+            var employeeCount = employeeId.HasValue ? 1 : await _context.Employees.CountAsync();
+
             // Get the approved expenses for the chosen month
             var monthlyOutlays = await _context.Outlays
-                .Where(o => o.EmployeeId == employeeId
+                .Where(o => (!employeeId.HasValue || o.EmployeeId == employeeId.Value)
                        && o.Date >= firstDay && o.Date <= lastDay
                        && o.Refund != null && o.Refund.Approved == true)
                 .ToListAsync();
@@ -128,8 +133,8 @@ namespace RefundManager.Services
             return categories.Select(c => new CategoryBudgetSummaryDto
             {
                 CategoryName = c.Name,
-                DailyBudget = c.DailyBudget,
-                MonthlyBudget = c.MonthlyBudget,
+                DailyBudget = c.DailyBudget * employeeCount,
+                MonthlyBudget = c.MonthlyBudget * employeeCount,
                 SpentToday = monthlyOutlays.Where(o => o.CategoryId == c.Id && o.Date == todayDate).Sum(o => o.Amount),
                 SpentMonth = monthlyOutlays.Where(o => o.CategoryId == c.Id).Sum(o => o.Amount)
             })

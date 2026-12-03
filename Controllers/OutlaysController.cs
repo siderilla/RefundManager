@@ -52,7 +52,7 @@ namespace RefundManager.Controllers
         // GET: api/Outlays/budget-summary
         [HttpGet("budget-summary")]
         public async Task<ActionResult<List<CategoryBudgetSummaryDto>>> GetBudgetSummary(
-            [FromQuery] Guid employeeId,
+            [FromQuery] Guid? employeeId = null,
             [FromQuery] int? month = null,
             [FromQuery] int? year = null)
         {
