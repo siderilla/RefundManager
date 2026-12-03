@@ -90,6 +90,24 @@ public static class DemoDataSeeder
         context.SaveChanges();
 
         var employees = context.Employees.ToList();
+        var hrManager = employees.FirstOrDefault(e => e.Role == "HR Manager");
+        var others = employees.Where(e => e.Role != "HR Manager").ToList();
+
+        // the HR Manager still submits the occasional outlay of their own (so
+        // their personal area isn't empty), just far less often than the team
+        // they review.
+        var employeePool = new List<Employee>();
+        foreach (var other in others)
+        {
+            employeePool.Add(other);
+            employeePool.Add(other);
+            employeePool.Add(other);
+        }
+        if (hrManager != null)
+        {
+            employeePool.Add(hrManager);
+        }
+
         var categoriesByName = categories.ToDictionary(c => c.Name);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -100,24 +118,38 @@ public static class DemoDataSeeder
 
         for (var dayOffset = 59; dayOffset >= 0; dayOffset--)
         {
-            if (random.Next(0, 3) == 0)
+            if (random.Next(0, 5) == 0)
             {
                 continue; // not every day has an expense
             }
 
-            var (text, categoryName) = DemoExpenses[random.Next(DemoExpenses.Length)];
-            var date = today.AddDays(-dayOffset);
-
-            outlays.Add(new Outlay
+            // some days have two outlays instead of one, for more volume
+            var expenseCount = random.Next(0, 6) == 0 ? 2 : 1;
+            for (var i = 0; i < expenseCount; i++)
             {
-                CategoryId = categoriesByName[categoryName].Id,
-                EmployeeId = employees[random.Next(employees.Count)].Id,
-                Amount = Math.Round((decimal)(random.NextDouble() * 80 + 5), 2),
-                Receipt = random.Next(0, 4) != 0,
-                Date = date,
-                Description = text,
-                CreatedAt = date.ToDateTime(TimeOnly.MinValue),
-            });
+                var (text, categoryName) = DemoExpenses[random.Next(DemoExpenses.Length)];
+                var category = categoriesByName[categoryName];
+                var date = today.AddDays(-dayOffset);
+
+                // most outlays stay modest; some deliberately blow past the
+                // category's daily budget so the HR budget-status widgets
+                // have something to flag.
+                var overBudget = random.Next(0, 4) == 0;
+                var amount = overBudget
+                    ? Math.Round(category.DailyBudget * (decimal)(1.5 + random.NextDouble() * 1.5), 2)
+                    : Math.Round((decimal)(random.NextDouble() * 80 + 5), 2);
+
+                outlays.Add(new Outlay
+                {
+                    CategoryId = category.Id,
+                    EmployeeId = employeePool[random.Next(employeePool.Count)].Id,
+                    Amount = amount,
+                    Receipt = random.Next(0, 4) != 0,
+                    Date = date,
+                    Description = text,
+                    CreatedAt = date.ToDateTime(TimeOnly.MinValue),
+                });
+            }
         }
 
         context.Outlays.AddRange(outlays);
