@@ -123,11 +123,13 @@ namespace RefundManager.Services
             // the percentage still means "how much of what's been granted".
             var employeeCount = employeeId.HasValue ? 1 : await _context.Employees.CountAsync();
 
-            // Get the approved expenses for the chosen month
+            // counts as "spent" against budget: approved expenses and still-pending
+            // ones (committed, waiting on HR) — only explicitly rejected expenses
+            // are excluded, since that money was never actually spent on the company.
             var monthlyOutlays = await _context.Outlays
                 .Where(o => (!employeeId.HasValue || o.EmployeeId == employeeId.Value)
                        && o.Date >= firstDay && o.Date <= lastDay
-                       && o.Refund != null && o.Refund.Approved == true)
+                       && (o.Refund == null || o.Refund.Approved == true))
                 .ToListAsync();
 
             // only categories actually spent in this month count toward the
